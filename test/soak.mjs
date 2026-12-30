@@ -10,7 +10,7 @@ let count = 0,
   released = 0;
 const pool = new WindowPool(
   (i) => {
-    const mesh = chunk(i, r, c, mat);
+    const mesh = chunk(i, r, c, mat, i % 2 === 0);
     scene.add(mesh);
     count++;
     mesh.geometry.addEventListener("dispose", () => released++);

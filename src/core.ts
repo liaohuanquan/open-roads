@@ -113,6 +113,7 @@ export class HeldKeys extends Set<string> {
 }
 export function start() {
   return {
+    trail: [] as { x: number; s: number }[],
     s: 0,
     d: 0,
     v: 0,
@@ -183,6 +184,7 @@ export function tick(t: State, keys: Set<string>, r: Road, c: Config) {
     Math.min(1, t.v / 4) * step * (hand ? 2 : c.weather === 2 ? 4 : 6);
   if (t.v > 0) t.angle += (aim - t.angle) * response;
   if (!t.v && !t.elapsed) return;
+  sampleTrail(t, r);
   const ds = t.v * step * Math.cos(t.angle);
   t.d += ds;
   t.s = c.mode ? r.station(t.d) : t.s + ds / Math.hypot(1, r.slope(t.s));
@@ -197,4 +199,12 @@ export function tick(t: State, keys: Set<string>, r: Road, c: Config) {
     t.done = true;
     t.v = 0;
   }
+}
+
+// Sample actual positions independently of the UI frame rate.
+export function sampleTrail(t: State, r: Road) {
+  const last = t.trail.at(-1);
+  if (last && t.s - last.s < 2) return;
+  t.trail.push({ s: t.s, x: r.x(t.s) + t.lane });
+  if (t.trail.length > 48) t.trail.shift();
 }

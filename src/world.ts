@@ -1,7 +1,13 @@
 import * as T from "three";
 import { rng, hash, length, type Config, type Road } from "./core.ts";
 type P = [number, number, number];
-export function chunk(n: number, r: Road, c: Config, mat: T.Material) {
+export function chunk(
+  n: number,
+  r: Road,
+  c: Config,
+  mat: T.Material,
+  natural = false,
+) {
   const pos: number[] = [],
     colors: number[] = [],
     rand = rng(hash(c.seed + ":" + n)),
@@ -42,7 +48,13 @@ export function chunk(n: number, r: Road, c: Config, mat: T.Material) {
   }
   const snow = c.region === 2,
     fall = c.region === 1;
-  const grass = snow ? 0xe6f2f3 : fall ? 0xc59849 : 0x93b749;
+  const grass = snow
+    ? 0xe6f2f3
+    : fall
+      ? 0xc59849
+      : natural
+        ? 0x758e50
+        : 0x93b749;
   const peak = snow ? 0x8fa8bd : fall ? 0xb88268 : 0x648590;
   function point(s: number, u: number, dy = 0): P {
     const w = Math.max(0, Math.abs(u) - 6),
@@ -135,6 +147,31 @@ export function chunk(n: number, r: Road, c: Config, mat: T.Material) {
         ? [0xd75521, 0xe88a28, 0xffbf43, 0x883923]
         : [0x15554a, 0x226959, 0x34785a, 0x164643]
     )[i % 4];
+    if (natural) {
+      for (let k = 0; k < 6; k++) {
+        p[1] += h * (k ? 0.112 : 0.2);
+        const radial = h * (0.21 - 0.025 * k);
+        const branch = (i: number): P => {
+          const a = ((i % 8) * Math.PI) / 4 + k * 1.56;
+          const len = radial * (0.91 + 0.19 * Math.sin(17 * a + s));
+          return [
+            p[0] + len * Math.sin(a),
+            p[1] + 0.055 * h * Math.cos(a * 5 + s),
+            p[2] + len * Math.cos(a),
+          ];
+        };
+        const tip: P = [p[0], p[1] + 0.295 * h, p[2]];
+        for (let i = 0; i < 8; i++)
+          tri(
+            branch(i),
+            branch(i + 1),
+            tip,
+            snow && k > 1 ? 0xdbe9ea : col,
+            0.58 + k * 0.115,
+          );
+      }
+      continue;
+    }
     for (let j = 0; j < 3; j++) {
       p[1] += h * 0.19;
       cone(p, h * 0.46, h * (0.197 - j * 0.03), snow && j > 0 ? 0xeafaff : col);
@@ -175,6 +212,14 @@ export function chunk(n: number, r: Road, c: Config, mat: T.Material) {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  if (natural) {
+    const uv = new Float32Array((pos.length / 3) * 2);
+    for (let i = 0, j = 0; i < pos.length; i += 3) {
+      uv[j++] = pos[i] / 5;
+      uv[j++] = (pos[i + 2] - (start % 5) + pos[i + 1] * 0.7) / 5;
+    }
+    geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+  }
   geo.computeVertexNormals();
   const mesh = new T.Mesh(geo, mat);
   mesh.position.z = -start;

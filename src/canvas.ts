@@ -1,3 +1,4 @@
+import { grain, grove } from "./nature";
 import type { Road, State, Config } from "./core.ts";
 // Lightweight perspective renderer for devices without WebGL 2.
 export function scenic(
@@ -5,8 +6,11 @@ export function scenic(
   c: Config,
   r: Road,
   t: State,
+  style: { natural: boolean },
 ) {
   const g = canvas.getContext("2d")!;
+  const pines = grove(c.region),
+    texture = g.createPattern(grain(), "repeat")!;
   const night = c.time === 2,
     dusk = c.time === 1,
     fall = c.region === 1,
@@ -36,6 +40,7 @@ export function scenic(
   }
   function draw() {
     if (!canvas.width || !canvas.height) return;
+    const real = style.natural;
     const w = canvas.width,
       h = canvas.height,
       mid = w / 2,
@@ -44,7 +49,15 @@ export function scenic(
     const sky = g.createLinearGradient(0, 0, 0, line);
     sky.addColorStop(
       0,
-      night ? "#07162f" : rain ? "#476179" : dusk ? "#8b6da1" : "#248bcb",
+      night
+        ? "#07162f"
+        : rain
+          ? "#476179"
+          : dusk
+            ? "#8b6da1"
+            : real
+              ? "#4479a1"
+              : "#248bcb",
     );
     sky.addColorStop(
       1,
@@ -66,61 +79,101 @@ export function scenic(
       disc(sx, sy, h * 0.044, "#fffde5");
     }
     const a = r.slope(t.s);
-    for (let j = 0; j < 3; j++) {
-      const unit = h * (0.13 + j * 0.056),
-        shift = a * f * 0.6 + t.s * (j + 1) * 0.12;
-      for (
-        let i = Math.floor(-shift / unit) - 2;
-        i < (w - shift) / unit + 2;
-        i++
-      ) {
-        const x = i * unit + shift,
-          y =
-            line -
-            h *
-              (0.03 +
-                0.05 * (2 - j) +
-                0.09 * Math.abs(Math.sin(i * 453 + j * 3)));
-        const base = line + h * 0.044;
-        poly(
-          ["#a1bec9", "#749da9", "#43777f"][j],
-          x - unit,
-          base,
-          x,
-          y,
-          x + unit,
-          base,
+    if (real) {
+      for (let j = 0; j < 4; j++) {
+        const shift = a * f * 0.6 + t.s * (j + 1) * 0.12;
+        const gradient = g.createLinearGradient(0, line * 0.46, 0, line * 1.04);
+        gradient.addColorStop(
+          0,
+          ["#96afbe", "#7f9baa", "#466a75", "#284d57"][j],
         );
-        poly(
-          ["#c5d6d2", "#8db0af", "#568d86"][j],
-          x - unit,
-          base,
-          x,
-          y,
-          x - unit * 0.21,
-          y + (base - y) * 0.48,
-          x + unit * 0.18,
-          base,
+        gradient.addColorStop(
+          1,
+          ["#e1e2d5", "#c8d3cd", "#aac4c4", "#7c9e9c"][j],
         );
-        if (j < 2)
-          poly(
-            "#f2f3e9",
-            x - unit * 0.27,
-            y + (base - y) * 0.27,
+        g.fillStyle = gradient;
+        g.beginPath();
+        g.moveTo(0, line + h * 0.04);
+        for (let x = 0; x <= w + 3; x += 3) {
+          const u = (x - shift) / h;
+          let ridge = 0.0;
+          for (let q = 1; q < 90; q *= 2.25)
+            ridge +=
+              (Math.abs(Math.sin(u * q * 6 + j * 7 + q * 0.74)) * 0.093) /
+              q ** 0.79;
+          g.lineTo(
             x,
-            y,
-            x + unit * 0.23,
-            y + (base - y) * 0.23,
-            x + unit * 0.04,
-            y + (base - y) * 0.16,
-            x - unit * 0.12,
-            y + (base - y) * 0.27,
-            x - unit * 0.1,
-            y + (base - y) * 0.18,
+            line -
+              h *
+                (0.19 - j * 0.044 - ridge * 0.9 + 0.04 * Math.cos(u * 14 - j)),
           );
+        }
+        g.lineTo(w, line + h * 0.04);
+        g.fill();
       }
     }
-    rect(fall ? "#b89753" : "#40a7b2", 0, line + h * 0.035, w, h);
+    if (!real)
+      for (let j = 0; j < 3; j++) {
+        const unit = h * (0.13 + j * 0.056),
+          shift = a * f * 0.6 + t.s * (j + 1) * 0.12;
+        for (
+          let i = Math.floor(-shift / unit) - 2;
+          i < (w - shift) / unit + 2;
+          i++
+        ) {
+          const x = i * unit + shift,
+            y =
+              line -
+              h *
+                (0.03 +
+                  0.05 * (2 - j) +
+                  0.09 * Math.abs(Math.sin(i * 453 + j * 3)));
+          const base = line + h * 0.044;
+          poly(
+            ["#a1bec9", "#749da9", "#43777f"][j],
+            x - unit,
+            base,
+            x,
+            y,
+            x + unit,
+            base,
+          );
+          poly(
+            ["#c5d6d2", "#8db0af", "#568d86"][j],
+            x - unit,
+            base,
+            x,
+            y,
+            x - unit * 0.21,
+            y + (base - y) * 0.48,
+            x + unit * 0.18,
+            base,
+          );
+          if (j < 2)
+            poly(
+              "#f2f3e9",
+              x - unit * 0.27,
+              y + (base - y) * 0.27,
+              x,
+              y,
+              x + unit * 0.23,
+              y + (base - y) * 0.23,
+              x + unit * 0.04,
+              y + (base - y) * 0.16,
+              x - unit * 0.12,
+              y + (base - y) * 0.27,
+              x - unit * 0.1,
+              y + (base - y) * 0.18,
+            );
+        }
+      }
+    rect(
+      fall ? "#b89753" : real ? "#548e98" : "#40a7b2",
+      0,
+      line + h * 0.035,
+      w,
+      h,
+    );
     for (let i = 0; i < 55; i++)
       rect(
         "#fff8d842",
@@ -165,9 +218,17 @@ export function scenic(
           Math.floor(q.y),
         );
       const bank = fall ? 100 : 10 + 4 * Math.sin(u / 52);
-      band(-bank, 120, snow ? "#e8f4f7" : fall ? "#c99547" : "#a4bb52");
+      band(
+        -bank,
+        120,
+        snow ? "#e8f4f7" : fall ? "#c99547" : real ? "#809151" : "#a4bb52",
+      );
       band(-5, 5, "#bba985");
-      band(-4.61, 4.61, rain ? "#485565" : i % 2 ? "#555e67" : "#545d66");
+      band(
+        -4.61,
+        4.61,
+        rain ? "#485565" : real ? "#55575a" : i % 2 ? "#555e67" : "#545d66",
+      );
       band(-4.32, -4.18, "#fffce2");
       band(4.18, 4.32, "#fffce2");
       if (c.mode && u <= r.station(1000) && u + 3 > r.station(1000)) {
@@ -194,6 +255,24 @@ export function scenic(
       }
       if (i % 3 === 0 && (!c.mode || Math.abs(u - r.station(1000)) > 3))
         band(-0.09, 0.09, "#ffda80");
+      if (real) {
+        const shade =
+          Math.max(0, Math.sin(u * 0.18) + Math.cos(u * 0.051)) * 0.09;
+        if (shade > 0.01) band(-7, 13, "rgba(13,35,49," + shade + ")");
+        for (const offset of [-3.1, -1.4, 1.4, 3.1])
+          band(offset - 0.26, offset + 0.26, "#111b260d");
+        for (let blade = 0; blade < 16; blade++) {
+          const offset = 6 + Math.abs(Math.sin(i * 984 + blade * 388)) * 6;
+          if (blade % 2 && offset > bank) continue;
+          rect(
+            blade % 3 ? "#43563486" : "#faf6a268",
+            p.x + (blade % 2 ? -1 : 1) * p.k * offset,
+            p.y - p.k * 0.14,
+            0.038 * p.k,
+            0.16 * p.k,
+          );
+        }
+      }
       for (const side of [-1, 1]) {
         if (i % 4 === 0) {
           const x = p.x + side * 7.9 * p.k;
@@ -207,6 +286,34 @@ export function scenic(
             b = p.y - j * p.k,
             H = (3 + v * 10 + j * 2) * p.k;
           if (x < -H || x > w + H) continue;
+          if (real) {
+            if (H < 2 || H > h * 9 || (side < 0 && !fall && bank < 8.6))
+              continue;
+            if (j === 0 && p.k > 3) {
+              g.fillStyle = "#1b33212e";
+              g.beginPath();
+              g.ellipse(
+                x + H * 0.09,
+                b,
+                H * 0.19,
+                H * 0.019,
+                0,
+                0,
+                Math.PI * 2,
+              );
+              g.fill();
+            }
+            g.globalAlpha = Math.min(1, 0.3 + 64 / Math.max(1, u - origin));
+            g.drawImage(
+              pines[Math.abs(i + 3 * j) % 6],
+              x - H * 0.25,
+              b - H,
+              H * 0.5,
+              H,
+            );
+            g.globalAlpha = 1;
+            continue;
+          }
           const color = (
             fall
               ? ["#9a4026", "#cc5124", "#e77a2c"]
@@ -238,6 +345,20 @@ export function scenic(
           }
         }
       }
+    }
+    if (real) {
+      const haze = g.createLinearGradient(0, line * 0.4, 0, h * 0.82);
+      haze.addColorStop(0, "#f3efe000");
+      haze.addColorStop(0.39, dusk ? "#ffc7816a" : "#e6f1ec68");
+      haze.addColorStop(1, "#eee7d100");
+      g.fillStyle = haze;
+      g.fillRect(0, 0, w, h);
+      g.save();
+
+      g.globalAlpha = 0.12;
+      g.fillStyle = texture;
+      g.fillRect(0, 0, w, h);
+      g.restore();
     }
     if (c.weather === 1) {
       const mist = g.createLinearGradient(0, 0, 0, h);
@@ -320,6 +441,28 @@ export function scenic(
         rect(dark, -111, -97, 222, 6);
         rect(dark, -86, -93, 8, 11);
         rect(dark, 78, -93, 8, 11);
+      }
+    }
+    if (real && c.view !== 2) {
+      const gloss = g.createLinearGradient(0, -150, 0, -16);
+      gloss.addColorStop(0, "#ffd89244");
+      gloss.addColorStop(0.48, "#fff3d800");
+      gloss.addColorStop(1, "#07111d63");
+      g.fillStyle = gloss;
+      g.fillRect(-119, -89, 238, 73);
+      for (const side of [-1, 1]) {
+        const lens = g.createRadialGradient(
+          84 * side,
+          -60,
+          0,
+          84 * side,
+          -60,
+          38,
+        );
+        lens.addColorStop(0, t.braking ? "#fff9a5ea" : "#ff63196e");
+        lens.addColorStop(1, "#ff281100");
+        g.fillStyle = lens;
+        g.fillRect(84 * side - 38, -98, 76, 76);
       }
     }
     g.restore();

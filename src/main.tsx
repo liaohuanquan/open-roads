@@ -1,3 +1,4 @@
+import { Dial, RouteMap } from "./Instruments";
 import { useRef, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -33,7 +34,30 @@ function saved() {
     return "";
   }
 }
+function pref(k: string) {
+  try {
+    return localStorage.getItem(k) !== "off";
+  } catch {
+    return true;
+  }
+}
+function savePref(k: string, on: boolean) {
+  try {
+    localStorage.setItem(k, on ? "on" : "off");
+  } catch {}
+}
 function App() {
+  const [full, setFull] = useState(() => pref("instruments"));
+  const [natural, setNatural] = useState(() => pref("natural"));
+  const style = useRef({ natural });
+  function toggleStyle() {
+    const next = !style.current.natural;
+    style.current.natural = next;
+    setNatural(next);
+    savePref("natural", next);
+    game.current?.action("style");
+  }
+
   const [c, set] = useState(() =>
     parse(
       new URLSearchParams(location.search).has("seed")
@@ -86,7 +110,7 @@ function App() {
     show(start());
     record(0);
     change(c.view);
-    const g = drive(canvas.current!, backup.current!, c, show);
+    const g = drive(canvas.current!, backup.current!, c, show, style.current);
     game.current = g;
     return () => g.stop();
   }, [c]);
@@ -191,15 +215,34 @@ function App() {
           </button>
         </nav>
       </header>
-      <footer>
-        <div className="speed">
-          <strong>{speedReadout(s.v)}</strong> km/h
-        </div>
+      <div className="display">
+        <button onClick={toggleStyle} title="切换画风">
+          {natural ? "画风 · 自然" : "画风 · 低多边形"}
+        </button>
+        <button
+          aria-pressed={full}
+          onClick={() => {
+            setFull(!full);
+            savePref("instruments", !full);
+          }}
+        >
+          {full ? "收起仪表" : "仪表地图"}
+        </button>
+      </div>
+      <footer className={full ? "expanded" : ""}>
+        {full ? (
+          <Dial t={s} />
+        ) : (
+          <div className="speed">
+            <strong>{speedReadout(s.v)}</strong> km/h
+          </div>
+        )}
         <aside>
           WASD 驾驶　空格 手刹　C 视角　P 暂停　R 重置
           {!c.mode ? "　F 巡航" : ""}
         </aside>
         <div className="distance">
+          {full && <RouteMap t={s} c={c} />}
           {((c.mode ? Math.floor(s.d) : s.d) / 1000).toFixed(3)} km
           <small>{clock(s.elapsed)}</small>
         </div>

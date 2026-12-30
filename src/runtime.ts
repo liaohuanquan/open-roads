@@ -19,6 +19,7 @@ export function drive(
   backup: HTMLCanvasElement,
   c: Config,
   report: (s: State) => void,
+  style: { natural: boolean },
 ) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(63, 1, 0.08, 1100);
@@ -39,14 +40,14 @@ export function drive(
   const r = road(c.seed, c.v ?? 1),
     t = start(),
     keys = new HeldKeys();
-  let fallback = renderer ? null : scenic(backup, c, r, t);
+  let fallback = renderer ? null : scenic(backup, c, r, t, style);
   canvas.hidden = !renderer;
   backup.hidden = !!renderer;
   function lost() {
     if (fallback) return;
     blur();
     pool.clear();
-    fallback = scenic(backup, c, r, t);
+    fallback = scenic(backup, c, r, t, style);
     canvas.hidden = true;
     backup.hidden = false;
     resize();
@@ -111,9 +112,43 @@ export function drive(
     vertexColors: true,
     side: T.DoubleSide,
   });
+  const randomGrain = rng(512);
+  const pixels = new Uint8Array(128 * 128 * 4);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const intensity = 167 + randomGrain() * 88;
+    pixels.set([intensity, intensity, intensity, 255], i);
+  }
+  const texture = new T.DataTexture(pixels, 128, 128);
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.generateMipmaps = true;
+  texture.magFilter = T.LinearFilter;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.needsUpdate = true;
+  const daylight = sun.intensity;
+  function applyStyle() {
+    const natural = style.natural;
+    mat.map = natural ? texture : null;
+    mat.needsUpdate = true;
+    sun.intensity = daylight * (natural ? 1.18 : 1);
+    sun.position.set(-70, natural ? 48 : 80, -36);
+    (scene.fog as T.FogExp2).density = [
+      natural ? 0.0048 : 0.0034,
+      0.013,
+      0.008,
+    ][c.weather];
+    water.material.color.set(
+      night ? 0x153349 : c.time ? 0xcb9480 : natural ? 0x47848d : 0x39a6b0,
+    );
+    sky.material.uniforms.high.value.set(
+      rain
+        ? 0x3a5063
+        : [natural ? 0x467ba7 : 0x2586c5, 0x634880, 0x040c24][c.time],
+    );
+  }
+  applyStyle();
   const pool = new WindowPool(
     (i) => {
-      const m = chunk(i, r, c, mat);
+      const m = chunk(i, r, c, mat, style.natural);
       scene.add(m);
       return m;
     },
@@ -254,7 +289,7 @@ export function drive(
         now - hud > 80 ||
         t.done ||
         (!t.v && previousSpeed > 0) ||
-        !t.elapsed
+        (!t.elapsed && !t.steer)
       ) {
         report({ ...t });
         hud = now;
@@ -264,6 +299,10 @@ export function drive(
     id = requestAnimationFrame(frame);
   }
   function action(k: string) {
+    if (k === "style" && !fallback) {
+      pool.clear();
+      applyStyle();
+    }
     if (k === "KeyR") {
       acc = 0;
       last = performance.now();
@@ -303,6 +342,7 @@ export function drive(
       window.removeEventListener("blur", blur);
       pool.clear();
       mat.dispose();
+      texture.dispose();
       scene.traverse((o) => {
         if (
           o instanceof T.Mesh ||

@@ -284,3 +284,144 @@ header {
     margin-bottom: 6px;
   }
 }
+.display {
+  position: fixed;
+  top: 86px;
+  right: 3vw;
+  display: flex;
+  gap: 7px;
+}
+.display button {
+  height: 34px;
+  padding: 0 14px;
+  background: #0d263b99;
+}
+.dial,
+.map {
+  background: linear-gradient(145deg, #0b2130dc, #0b253598);
+  border: 1px solid #ffffff47;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 22px #07182325;
+}
+.dial {
+  border-radius: 90px 90px 30px 30px;
+  width: 180px;
+}
+.dial svg,
+.map {
+  display: block;
+}
+.map {
+  width: 166px;
+  border-radius: 23px;
+  margin-bottom: 10px;
+}
+.distance small {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .display {
+    top: 67px;
+    right: max(3vw, env(safe-area-inset-right));
+  }
+  .dial {
+    width: 125px;
+  }
+  .map {
+    width: 108px;
+    margin-bottom: 4px;
+    border-radius: 16px;
+  }
+  .expanded {
+    padding-inline: 3vw;
+  }
+}
+@media (max-width: 570px) {
+  .display {
+    top: calc(max(14px, env(safe-area-inset-top)) + 76px);
+    left: 3vw;
+    right: auto;
+  }
+  .display button {
+    padding: 0 11px;
+    height: 31px;
+    font-size: 13px;
+  }
+  .map {
+    width: 96px;
+  }
+  .dial {
+    width: 113px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .dial {
+    width: 92px;
+  }
+  .map {
+    width: 78px;
+  }
+  .expanded {
+    padding-bottom: 0;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .display {
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 14px;
+    right: auto;
+    white-space: nowrap;
+  }
+  .display button {
+    font-size: 12px;
+    height: 31px;
+    padding: 0 10px;
+  }
+  .dial {
+    width: 94px;
+  }
+  .map {
+    width: 81px;
+  }
+  .expanded {
+    padding-bottom: 4px;
+  }
+  .expanded .distance {
+    font-size: 14px;
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .display {
+    top: 65px;
+    bottom: auto;
+    left: auto;
+    right: 3vw;
+    transform: none;
+  }
+}
+section {
+  pointer-events: none;
+}
+section button {
+  pointer-events: auto;
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .display {
+    left: 44%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: max(14px, env(safe-area-inset-bottom));
+    top: auto;
+  }
+}
+@media (max-width: 530px) and (orientation: landscape) {
+  .display {
+    top: 64px;
+    bottom: auto;
+    left: auto;
+    right: 3vw;
+    transform: none;
+  }
+}

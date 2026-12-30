@@ -218,3 +218,39 @@ test("creep is visible and turns proportionally to motion", () => {
   tick(t, new Set(["KeyS"]), r, c);
   assert.equal(t.v, 0);
 });
+test("bounded trace samples actual world positions, clears on reset and stays fixed when paused", () => {
+  const t = start();
+  t.auto = true;
+  for (let i = 0; i < 6000; i++) tick(t, new Set(), r, c);
+  assert.equal(t.trail.length, 48);
+  for (const p of t.trail) assert.ok(Math.abs(p.x - r.x(p.s) - 1.7) < 1e-9);
+  const prev = structuredClone(t.trail);
+  t.paused = true;
+  tick(t, new Set(), r, c);
+  assert.deepEqual(t.trail, prev);
+  assert.equal(start().trail.length, 0);
+});
+test("natural terrain has finite UVs, continuous road and distinct vegetation", () => {
+  const mat = new T.MeshLambertMaterial();
+  const mesh = chunk(0, r, c, mat, true),
+    next = chunk(1, r, c, mat, true);
+  const edge = (m, z) => {
+    const { uv, position: p } = m.geometry.attributes;
+    assert.equal(uv.count, p.count);
+    assert.ok(uv.array.every(Number.isFinite));
+    const points = new Set();
+    for (let i = 0; i < p.count; i++)
+      if (p.getZ(i) === z) points.add(p.getX(i) + "," + p.getY(i));
+    return points;
+  };
+  const a = edge(mesh, -96),
+    b = edge(next, 0);
+  assert.ok([...a].filter((k) => b.has(k)).length >= 26);
+  assert.ok(
+    mesh.geometry.attributes.position.count >
+      chunk(0, r, c, mat).geometry.attributes.position.count,
+  );
+  mesh.geometry.dispose();
+  next.geometry.dispose();
+  mat.dispose();
+});
