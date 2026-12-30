@@ -5,6 +5,7 @@ import { vehicle } from "./car";
 import {
   step,
   HeldKeys,
+  heading,
   road,
   start,
   tick,
@@ -206,10 +207,12 @@ export function drive(
     car.rotation.order = "YXZ";
     car.rotation.set(
       Math.atan((r.y(s + 2) - r.y(s - 2)) / 4),
-      -Math.atan(r.slope(s)) - t.angle * 0.61,
+      -heading(t, r),
       -t.angle * t.v * 0.004,
     );
-    wheels.forEach((w) => (w.rotation.x = -t.d / 0.377));
+    wheels.forEach((w) =>
+      w.rotation.set(-t.d / 0.377, w.position.z < 0 ? -t.steer : 0, 0, "YXZ"),
+    );
     lights.color.set(
       keys.has("KeyS") || keys.has("Space") ? 0xffad65 : 0xff2412,
     );
@@ -238,7 +241,8 @@ export function drive(
     acc += Math.max(0, Math.min(0.2, (now - last) / 1000));
     last = now;
     // Avoid repainting the same stationary landscape while waiting for input.
-    const waiting = !t.elapsed && !t.auto && !keys.size && !dirty;
+    const waiting =
+      !t.elapsed && !t.auto && !t.steer && !t.braking && !keys.size && !dirty;
     if ((!t.paused && !t.done && !waiting) || dirty) {
       while (acc >= step) {
         tick(t, keys, r, c);
@@ -246,7 +250,12 @@ export function drive(
       }
       draw();
       dirty = false;
-      if (now - hud > 80 || t.done || (!t.v && previousSpeed > 0)) {
+      if (
+        now - hud > 80 ||
+        t.done ||
+        (!t.v && previousSpeed > 0) ||
+        !t.elapsed
+      ) {
         report({ ...t });
         hud = now;
         previousSpeed = t.v;

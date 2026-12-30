@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   parse,
   bestKey,
+  speedReadout,
   encode,
   options,
   start,
@@ -192,7 +193,7 @@ function App() {
       </header>
       <footer>
         <div className="speed">
-          <strong>{Math.round(s.v * 3.6)}</strong> km/h
+          <strong>{speedReadout(s.v)}</strong> km/h
         </div>
         <aside>
           WASD 驾驶　空格 手刹　C 视角　P 暂停　R 重置

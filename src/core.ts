@@ -118,6 +118,9 @@ export function start() {
     v: 0,
     lane: 1.7,
     angle: 0,
+    steer: 0,
+    throttle: 0,
+    braking: false,
     elapsed: 0,
     frames: 0,
     auto: false,
@@ -126,6 +129,19 @@ export function start() {
   };
 }
 export type State = ReturnType<typeof start>;
+export function speedReadout(v: number) {
+  const kmh = v * 3.6;
+  return kmh <= 0
+    ? "0"
+    : kmh < 0.1
+      ? "<0.1"
+      : kmh < 1
+        ? kmh.toFixed(1)
+        : String(Math.round(kmh));
+}
+export function heading(t: State, r: Road) {
+  return Math.atan(r.slope(t.s)) + t.angle * 0.61;
+}
 export function tick(t: State, keys: Set<string>, r: Road, c: Config) {
   if (t.paused || t.done) return;
   const gas = keys.has("KeyW"),
@@ -155,7 +171,17 @@ export function tick(t: State, keys: Set<string>, r: Road, c: Config) {
   const aim = t.auto
     ? Math.atan((1.7 - t.lane) * 0.14)
     : turn * (hand ? 0.7 : 0.39) - drift;
-  t.angle += (aim - t.angle) * step * (hand ? 2 : c.weather === 2 ? 4 : 6);
+  t.throttle = t.auto
+    ? Math.min(1, Math.max(0, accel / 9))
+    : gas && !brake && !hand
+      ? 1
+      : 0;
+  t.braking = hand || brake;
+  t.steer = aim;
+  // Steering can pivot a wheel at rest. Only travel can rotate the chassis.
+  const response =
+    Math.min(1, t.v / 4) * step * (hand ? 2 : c.weather === 2 ? 4 : 6);
+  if (t.v > 0) t.angle += (aim - t.angle) * response;
   if (!t.v && !t.elapsed) return;
   const ds = t.v * step * Math.cos(t.angle);
   t.d += ds;
@@ -167,6 +193,7 @@ export function tick(t: State, keys: Set<string>, r: Road, c: Config) {
   t.elapsed = ++t.frames / 60;
   if (c.mode && t.d >= 1000) {
     t.d = 1000;
+    t.throttle = 0;
     t.done = true;
     t.v = 0;
   }

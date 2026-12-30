@@ -176,3 +176,45 @@ test("continuous seams including negative and distant chunks in every biome", ()
   }
   mat.dispose();
 });
+import { heading, speedReadout } from "../src/core.ts";
+function pose(t) {
+  return [r.x(t.s) + t.lane, r.y(t.s), -t.s, heading(t, r), t.angle, t.d];
+}
+test("zero speed steering leaves body and camera fixed, including cruise cancellation", () => {
+  for (const k of ["KeyA", "KeyD"]) {
+    const t = start(),
+      before = pose(t);
+    t.auto = true;
+    for (let i = 0; i < 120; i++) {
+      tick(t, new Set([k]), r, c);
+      assert.deepEqual(pose(t), before);
+    }
+    assert.ok(t.steer && !t.auto);
+    assert.equal(t.elapsed, 0);
+    tick(t, new Set(), r, c);
+    assert.equal(t.steer, 0);
+    assert.deepEqual(pose(t), before);
+  }
+});
+test("stopping mid-turn preserves the parked heading and running timer", () => {
+  const t = start();
+  for (let i = 0; i < 70; i++) tick(t, new Set(["KeyW", "KeyD"]), r, c);
+  while (t.v > 0) tick(t, new Set(["Space", "KeyD"]), r, c);
+  const before = pose(t),
+    frames = t.frames;
+  assert.ok(t.angle > 0);
+  for (let i = 0; i < 120; i++) tick(t, new Set(["KeyS", "KeyA"]), r, c);
+  assert.deepEqual(pose(t), before);
+  assert.equal(t.frames, frames + 120);
+  assert.equal(t.v, 0);
+});
+test("creep is visible and turns proportionally to motion", () => {
+  const t = start();
+  t.v = 0.05;
+  tick(t, new Set(["KeyD"]), r, c);
+  assert.ok(t.angle > 0 && t.angle < 0.001);
+  assert.notEqual(speedReadout(t.v), "0");
+  assert.equal(speedReadout(0), "0");
+  tick(t, new Set(["KeyS"]), r, c);
+  assert.equal(t.v, 0);
+});
