@@ -1,0 +1,11 @@
+<meta charset="utf-8" /><output></output><br /><iframe
+  width="320"
+  height="568"
+  src="/?seed=Sierra&mode=1&car=1&weather=2&time=2&region=2"
+></iframe
+><iframe width="680" height="320" src="/?seed=Test&view=2&region=1"></iframe>
+<script>
+  document.querySelector("output").textContent = ["webgl2", "webgl"]
+    .map((x) => x + " " + !!document.createElement("canvas").getContext(x))
+    .join(" / ");
+</script>

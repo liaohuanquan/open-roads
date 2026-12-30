@@ -1,0 +1,26 @@
+{
+  "name": "open-roads",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.2",
+    "prettier": "3.6.2"
+  },
+  "license": "MIT"
+}

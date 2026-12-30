@@ -1,0 +1,286 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+}
+body {
+  font-family: Arial, "PingFang SC", sans-serif;
+  color: white;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+canvas,
+main {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+header,
+footer,
+section {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  left: 0;
+  right: 0;
+  padding: 26px 3vw;
+  text-shadow: 0 2px 8px #18333faa;
+}
+header {
+  top: 0;
+  background: linear-gradient(#092f5266, transparent);
+}
+b {
+  letter-spacing: 3px;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+}
+small {
+  display: block;
+  margin-top: 7px;
+  letter-spacing: 1px;
+  font-size: 14px;
+}
+button,
+input {
+  background: #102c3c91;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid #ffffff40;
+  border-radius: 22px;
+  padding: 0 17px;
+  height: 42px;
+  backdrop-filter: blur(10px);
+}
+nav,
+.row,
+section div {
+  display: flex;
+  gap: 7px;
+}
+button:active,
+.on {
+  background: #ffcf69;
+  color: #17212e;
+}
+@media (hover: hover) {
+  button:hover {
+    border-color: white;
+    filter: brightness(1.15);
+  }
+}
+footer {
+  bottom: 0;
+  background: linear-gradient(transparent, #071723aa);
+  align-items: end;
+  pointer-events: none;
+}
+.distance {
+  text-align: right;
+  font-size: 22px;
+}
+strong {
+  font-size: 64px;
+  font-weight: 500;
+  letter-spacing: -3px;
+  line-height: 1;
+}
+aside {
+  font-size: 14px;
+}
+section {
+  display: none;
+  bottom: 0;
+}
+progress {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  accent-color: #ffce65;
+}
+main {
+  background: #08162455;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(5px);
+}
+article {
+  background: #112533ed;
+  border-radius: 24px;
+  width: min(94%, 460px);
+  padding: 24px;
+  max-height: 95dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  text-align: center;
+}
+article * {
+  touch-action: pan-y;
+}
+h2 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+.row {
+  margin-top: 11px;
+}
+.row button {
+  flex: 1;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+input {
+  min-width: 0;
+  width: 40%;
+  user-select: text;
+}
+input[readonly] {
+  width: 100%;
+}
+@media (pointer: coarse), (max-width: 850px) {
+  aside {
+    display: none;
+  }
+  section {
+    display: flex;
+    padding: 8px 2vw max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, #0b223699);
+  }
+  section button {
+    width: clamp(52px, 16vw, 79px);
+    height: 58px;
+    padding: 0;
+    border-radius: 18px;
+  }
+  section button:last-child {
+    background: #ffffff45;
+  }
+  section button:active {
+    background: #ffcf69;
+  }
+  footer {
+    bottom: 79px;
+    background: none;
+    padding: 10px 4vw;
+  }
+  strong {
+    font-size: 42px;
+  }
+  .distance {
+    font-size: 18px;
+  }
+  header {
+    padding: 14px 3vw;
+    align-items: start;
+  }
+  nav button {
+    padding: 0 11px;
+  }
+  b {
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 570px) {
+  header {
+    display: block;
+  }
+  nav {
+    margin-top: 12px;
+  }
+  nav button {
+    height: 36px;
+  }
+  header small {
+    position: absolute;
+    right: 4vw;
+    top: 12px;
+  }
+  article {
+    padding: 14px;
+  }
+}
+/* Leave room for notches, gesture bars and short landscape screens. */
+header,
+footer,
+section {
+  padding-left: max(3vw, env(safe-area-inset-left));
+  padding-right: max(3vw, env(safe-area-inset-right));
+}
+header {
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+@media (max-width: 570px) {
+  header small {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  nav {
+    justify-content: space-between;
+    max-width: 345px;
+  }
+  nav button {
+    padding: 0 9px;
+  }
+}
+@media (pointer: coarse), (max-width: 850px) {
+  footer {
+    bottom: calc(65px + max(14px, env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 360px) {
+  .distance {
+    font-size: 15px;
+  }
+  strong {
+    font-size: 35px;
+  }
+  nav {
+    gap: 4px;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  section button {
+    width: clamp(50px, 10vw, 72px);
+    height: 46px;
+  }
+  footer {
+    bottom: calc(48px + max(14px, env(safe-area-inset-bottom)));
+  }
+  strong {
+    font-size: 32px;
+  }
+  header {
+    display: flex;
+  }
+  header small {
+    position: static;
+  }
+  nav {
+    margin: 0;
+  }
+  article {
+    padding: 10px;
+  }
+  .row {
+    margin-top: 6px;
+  }
+  .row button,
+  .row input {
+    height: 34px;
+  }
+  h2 {
+    margin-bottom: 6px;
+  }
+}
